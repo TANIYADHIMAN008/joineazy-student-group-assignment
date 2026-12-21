@@ -1,0 +1,19 @@
+require('dotenv').config();
+const express = require('express');
+const cors = require('cors');
+const { init } = require('./db');
+const { auth } = require('./middleware');
+
+const app = express();
+app.use(cors({ origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',') : true }));
+app.use(express.json());
+app.get('/api/health', (_, res) => res.json({ ok: true }));
+app.use('/api/auth', require('./routes/auth'));
+app.use('/api/groups', auth, require('./routes/groups'));
+app.use('/api/assignments', auth, require('./routes/assignments'));
+app.use('/api/analytics', auth, require('./routes/analytics'));
+app.use((err, _req, res, _next) => { console.error(err); res.status(500).json({ error: 'Something went wrong' }); });
+
+init()
+  .then(() => app.listen(process.env.PORT || 4000, () => console.log('API running')))
+  .catch((e) => { console.error('DB init failed', e); process.exit(1); });
